@@ -31,9 +31,10 @@
 
         <tbody>
           <AccountRow
-            v-for="account in accounts"
+            v-for="account in accountsEditor"
             :key="account.id"
             :account="account"
+            @deleteAccount="deleteAccount"
           />
         </tbody>
       </table>
@@ -41,19 +42,34 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed } from "vue";
+import { onMounted, ref } from "vue";
 import { useAccountStore } from "@/stores/accountStore.ts";
+import { type Account, RecordType } from "@/types/account.ts";
 import AccountRow from "@/components/AccountRow.vue";
 import IconPlus from "@/components/icons/IconPlus.vue";
 import IconQuestion from "@/components/icons/IconQuestion.vue";
 import { usePersistState } from "@/composables/usePersistState";
-const accountStore = useAccountStore();
-
-const accounts = computed(() => accountStore.getAccounts);
-const addAccount = () => {
-  accountStore.addEmptyAccount();
-};
 usePersistState();
+let accountsEditor = ref<Account[]>([]);
+
+const accountStore = useAccountStore();
+onMounted(() => {
+  accountsEditor.value = JSON.parse(JSON.stringify(accountStore.accounts));
+});
+
+const addAccount = () => {
+  const newAccount: Account = {
+    id: accountStore.generateId(),
+    tags: [],
+    recordType: RecordType.LOCAL,
+    login: "",
+    password: "",
+  };
+  accountsEditor.value.push(newAccount);
+};
+const deleteAccount = (id: string) => {
+  accountsEditor.value = accountsEditor.value.filter((acc) => acc.id !== id);
+};
 </script>
 
 <style scoped>

@@ -8,11 +8,11 @@ export interface Account {
   recordType: RecordType;
   login: string;
   password: string | null;
-  errors?: {
-    tags?: string;
-    login?: string;
-    password?: string;
-  };
+}
+export interface AccountError {
+  tags: string;
+  login: string;
+  password: string;
 }
 
 export enum RecordType {

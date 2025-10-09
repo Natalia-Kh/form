@@ -6,50 +6,24 @@ export const useAccountStore = defineStore("accounts", () => {
   let accounts = ref<Account[]>([]);
   const getAccounts = computed(() => accounts.value);
 
-  const addEmptyAccount = () => {
-    const newAccount: Account = {
-      id: generateId(),
-      tags: [],
-      recordType: RecordType.LOCAL,
-      login: "",
-      password: "",
-      errors: {},
-    };
-
-    accounts.value.push(newAccount);
-    return newAccount.id;
-  };
-
   const updateAccount = (id: string, updates: Partial<Account>) => {
     const index = accounts.value.findIndex((acc) => acc.id === id);
-    if (index !== -1 && accounts.value[index]) {
+    if (index == -1) {
+      accounts.value.push({
+        id: "",
+        tags: [],
+        recordType: RecordType.LOCAL,
+        login: "",
+        password: "",
+        ...updates,
+      });
+    } else if (accounts.value[index]) {
       accounts.value[index] = { ...accounts.value[index], ...updates };
     }
   };
 
   const deleteAccount = (id: string) => {
     accounts.value = accounts.value.filter((acc) => acc.id !== id);
-  };
-
-  const validateAccount = (account: Account): boolean => {
-    const errors: Account["errors"] = {};
-    if (!account.login.trim()) {
-      errors.login = "Логин обязателен для заполнения";
-    }
-
-    if (account.recordType === RecordType.LOCAL) {
-      if (!account.password) {
-        errors.password = "Пароль обязателен для локальных записей";
-      }
-    }
-    const isValid = Object.keys(errors).length === 0;
-
-    if (!isValid) {
-      updateAccount(account.id, { errors });
-    } else {
-      updateAccount(account.id, { errors: undefined });
-    }
-    return isValid;
   };
 
   const parseTags = (tagsString: string): Tag[] => {
@@ -84,11 +58,10 @@ export const useAccountStore = defineStore("accounts", () => {
   return {
     accounts,
     getAccounts,
-    addEmptyAccount,
     updateAccount,
     deleteAccount,
-    validateAccount,
     parseTags,
     formatTags,
+    generateId,
   };
 });

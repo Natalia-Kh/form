@@ -5,7 +5,7 @@
         v-model="localTags"
         type="text"
         placeholder="Введите метки через ;"
-        :class="{ error: errors?.tags }"
+        :class="{ error: errors.tags }"
         @blur="handleTagsChange"
         @keydown.enter="handleTagsChange"
         maxlength="50"
@@ -28,7 +28,7 @@
         v-model="localLogin"
         type="text"
         placeholder="Обязательное поле"
-        :class="{ error: errors?.login }"
+        :class="{ error: errors.login }"
         @blur="inputChange"
         @keydown.enter="inputChange"
         maxlength="100"
@@ -41,7 +41,7 @@
           v-model="localPassword"
           :type="showPassword ? 'text' : 'password'"
           placeholder="Обязательное поле"
-          :class="{ error: errors?.password }"
+          :class="{ error: errors.password }"
           @blur="inputChange"
           @keydown.enter="inputChange"
           maxlength="100"
@@ -71,9 +71,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, reactive } from "vue";
 import { useAccountStore } from "@/stores/accountStore.ts";
-import { type Account, RecordType } from "@/types/account";
+import { type Account, type AccountError, RecordType } from "@/types/account";
 import IconTrash from "@/components/icons/IconTrash.vue";
 import IconPasswordOpen from "@/components/icons/IconPasswordOpen.vue";
 import IconPasswordHidden from "@/components/icons/IconPasswordHidden.vue";
@@ -82,6 +82,11 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  deleteAccount: [id: string];
+}>();
+
 const accountStore = useAccountStore();
 
 const localTags = ref("");
@@ -90,9 +95,9 @@ const localLogin = ref("");
 const localPassword = ref("");
 const showPassword = ref(false);
 const isLocal = computed(() => localRecordType.value === RecordType.LOCAL);
-const errors = computed(() => props.account.errors);
+let errors = reactive<AccountError>({ tags: "", login: "", password: "" });
 const hasErrors = computed(
-  () => errors.value && Object.keys(errors.value).length > 0
+  () => errors && !Object.values(errors).some((er) => er.length > 0)
 );
 
 watch(
@@ -139,17 +144,35 @@ const inputChange = () => {
   validateAndSave(updates);
 };
 
+const validateAccount = (account: Account): boolean => {
+  errors.tags = "";
+  errors.login = "";
+  errors.password = "";
+  if (!account.login.trim()) {
+    errors.login = "Логин обязателен для заполнения";
+  }
+
+  if (account.recordType === RecordType.LOCAL) {
+    if (!account.password) {
+      errors.password = "Пароль обязателен для локальных записей";
+    }
+  }
+  const isValid = !Object.values(errors).some((er) => er.length > 0);
+  return isValid;
+};
+
 const validateAndSave = (updates: Partial<Account>) => {
-  accountStore.validateAccount({
+  const isValid = validateAccount({
     ...props.account,
     ...updates,
   });
-  accountStore.updateAccount(props.account.id, updates);
+  if (isValid) accountStore.updateAccount(props.account.id, updates);
 };
 
 const handleDelete = () => {
   //Заменить на модальное окно
   if (confirm("Вы уверены, что хотите удалить эту учетную запись?")) {
+    emit("deleteAccount", props.account.id);
     accountStore.deleteAccount(props.account.id);
   }
 };
