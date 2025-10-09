@@ -46,13 +46,14 @@ import { useAccountStore } from "@/stores/accountStore.ts";
 import AccountRow from "@/components/AccountRow.vue";
 import IconPlus from "@/components/icons/IconPlus.vue";
 import IconQuestion from "@/components/icons/IconQuestion.vue";
-
+import { usePersistState } from "@/composables/usePersistState";
 const accountStore = useAccountStore();
 
 const accounts = computed(() => accountStore.getAccounts);
 const addAccount = () => {
   accountStore.addEmptyAccount();
 };
+usePersistState();
 </script>
 
 <style scoped>
